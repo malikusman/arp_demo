@@ -1,22 +1,13 @@
 import { useCallback } from 'react'
 import { nanoid } from 'nanoid'
+import { useShallow } from 'zustand/react/shallow'
+import { getReasoningScript } from '../data/agentReasoning'
 import { getMockResponseForScenario } from '../data/mockResponses'
+import { buildScenarioTimeline } from '../engine/runOrchestrator'
 import { useARPStore } from '../store/arpStore'
-import type { Incident, IncidentScenario, ResolutionPlan } from '../types/arp.types'
+import type { IncidentScenario, OrchestratorEvent } from '../types/arp.types'
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-const randomDelay = () => Math.floor(Math.random() * 250) + 150
-
-const baseTrace = [
-  'Initializing ARP request...',
-  'Connected to Agent API',
-  'Response received from orchestrator',
-  'Run ID assigned',
-  'Analyzing incident context',
-  'Generating resolution plan',
-  'Evaluating remediation actions',
-  'Plan created successfully',
-]
 
 export function useARPEngine() {
   const {
@@ -27,123 +18,122 @@ export function useARPEngine() {
     completeRun,
     currentRun,
     reset,
-  } = useARPStore((s) => s)
+    setActionStatus,
+    requestApproval,
+    pushTimelineEntry,
+    appendReasoningLine,
+    setAlertBanner,
+    setLiveMetricValue,
+    setSlaInitialBySeverity,
+  } = useARPStore(
+    useShallow((s) => ({
+      startRun: s.startRun,
+      appendTraceStep: s.appendTraceStep,
+      setPhase: s.setPhase,
+      setResult: s.setResult,
+      completeRun: s.completeRun,
+      currentRun: s.currentRun,
+      reset: s.reset,
+      setActionStatus: s.setActionStatus,
+      requestApproval: s.requestApproval,
+      pushTimelineEntry: s.pushTimelineEntry,
+      appendReasoningLine: s.appendReasoningLine,
+      setAlertBanner: s.setAlertBanner,
+      setLiveMetricValue: s.setLiveMetricValue,
+      setSlaInitialBySeverity: s.setSlaInitialBySeverity,
+    })),
+  )
+
+  const applyEvent = useCallback(
+    async (event: OrchestratorEvent) => {
+      if (event.type === 'trace_step') {
+        appendTraceStep({
+          index: (event.payload.index as number | null) ?? null,
+          text: String(event.payload.text),
+          type: (event.payload.stepType as 'info' | 'warning' | 'success' | 'running') ?? 'info',
+          durationMs: Number(event.payload.durationMs ?? 100),
+        })
+      } else if (event.type === 'phase_change') {
+        setPhase(event.payload.phase as never, String(event.payload.message))
+      } else if (event.type === 'timeline_entry') {
+        pushTimelineEntry({ icon: event.payload.icon as never, text: String(event.payload.text) })
+      } else if (event.type === 'reasoning_line') {
+        appendReasoningLine({ text: String(event.payload.text), type: (event.payload.lineType as never) ?? 'normal' })
+      } else if (event.type === 'alert_banner') {
+        setAlertBanner(String(event.payload.text))
+        window.setTimeout(() => setAlertBanner(null), 3000)
+      } else if (event.type === 'action_start') {
+        setActionStatus(String(event.payload.actionId), 'running')
+      } else if (event.type === 'action_complete') {
+        setActionStatus(String(event.payload.actionId), event.payload.failed ? 'failed' : 'done')
+      } else if (event.type === 'approval_modal') {
+        const decision = await requestApproval({
+          actionId: String(event.payload.actionId),
+          actionName: String(event.payload.actionName),
+          target: String(event.payload.target),
+          riskLevel: event.payload.riskLevel as 'low' | 'medium' | 'high',
+          impact: String(event.payload.impact),
+          estimatedDuration: String(event.payload.estimatedDuration),
+          rollbackAvailable: Boolean(event.payload.rollbackAvailable),
+          countdownSeconds: Number(event.payload.countdownSeconds),
+        })
+        if (decision === 'rejected') {
+          setActionStatus(String(event.payload.actionId), 'skipped')
+        } else {
+          pushTimelineEntry({ icon: 'human', text: `Operator approved — executing ${String(event.payload.actionName)}` })
+        }
+      } else if (event.type === 'metric_spike') {
+        const id = String(event.payload.scenarioId)
+        if (id === 'cpu-saturation') setLiveMetricValue('cpu', 98)
+        if (id === 'api-latency') {
+          setLiveMetricValue('latency', 2200)
+          setLiveMetricValue('errorRate', 4.5)
+        }
+        if (id === 'packet-loss') setLiveMetricValue('packetLoss', 18.5)
+      } else if (event.type === 'metric_recover') {
+        setLiveMetricValue('latency', 60)
+        setLiveMetricValue('packetLoss', 0.3)
+        setLiveMetricValue('cpu', 45)
+        setLiveMetricValue('errorRate', 0.2)
+      } else if (event.type === 'result_ready') {
+        setResult(event.payload.incident as never, event.payload.plan as never)
+      } else if (event.type === 'run_complete') {
+        completeRun()
+      }
+    },
+    [
+      appendReasoningLine,
+      appendTraceStep,
+      completeRun,
+      pushTimelineEntry,
+      requestApproval,
+      setActionStatus,
+      setAlertBanner,
+      setLiveMetricValue,
+      setPhase,
+      setResult,
+    ],
+  )
 
   const runMockFlow = useCallback(
     async (scenario: IncidentScenario, runId: string) => {
       const mock = getMockResponseForScenario(scenario)
-      let traceNumber = 1
-
-      for (const [idx, step] of baseTrace.entries()) {
-        if (idx === 3) {
-          appendTraceStep({
-            index: traceNumber++,
-            type: 'info',
-            text: `${step}: ${runId}`,
-          })
-        } else {
-          appendTraceStep({
-            index: traceNumber++,
-            type: 'info',
-            text: step,
-          })
-        }
-
-        if (idx === 1 && ['api-latency', 'packet-loss'].includes(scenario.id)) {
-          appendTraceStep({
-            index: null,
-            type: 'warning',
-            text: scenario.id === 'api-latency' ? 'Simulating latency fault injection...' : 'Simulating packet loss fault injection...',
-          })
-          appendTraceStep({
-            index: traceNumber++,
-            type: 'running',
-            text: 'API responded (fault injected)',
-          })
-        }
-
-        if (idx < 2) setPhase('connecting', 'Establishing orchestration link...')
-        else if (idx < 5) setPhase('analyzing', 'Analyzing live incident context...')
-        else if (idx < 7) setPhase('planning', 'Drafting autonomous resolution plan...')
-        else setPhase('executing', 'Preparing execution checklist...')
-        await sleep(randomDelay())
-      }
-
-      for (const action of mock.plan.actions) {
-        appendTraceStep({ index: traceNumber++, type: 'running', text: action.name })
-        await sleep(randomDelay())
-      }
-
-      appendTraceStep({ index: null, type: 'success', text: 'Completed' })
-      setResult(mock.incident, mock.plan)
-      completeRun()
-    },
-    [appendTraceStep, completeRun, setPhase, setResult],
-  )
-
-  const runLiveFlow = useCallback(
-    async (scenario: IncidentScenario, runId: string) => {
-      const apiUrl = import.meta.env.VITE_ARP_API_URL as string | undefined
-      if (!apiUrl) throw new Error('VITE_ARP_API_URL is required in live mode')
-
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scenario: scenario.scenario, runId }),
+      const reasoning = getReasoningScript(scenario.id)
+      const events = buildScenarioTimeline({
+        scenario,
+        runId,
+        incident: mock.incident,
+        plan: mock.plan,
+        reasoning,
       })
-      if (!response.ok || !response.body) throw new Error('Failed to connect to live ARP backend')
-
-      const reader = response.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
-      let incident: Incident | undefined
-      let plan: ResolutionPlan | undefined
-
-      while (true) {
-        const { value, done } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-
-        const lines = buffer.split('\n')
-        buffer = lines.pop() ?? ''
-        for (const rawLine of lines) {
-          const line = rawLine.trim()
-          if (!line.startsWith('data:')) continue
-          const payload = line.slice(5).trim()
-          if (!payload) continue
-
-          const parsed = JSON.parse(payload) as {
-            type?: 'trace' | 'phase' | 'result' | 'done'
-            step?: string
-            index?: number | null
-            level?: 'info' | 'warning' | 'success' | 'running'
-            phase?: 'connecting' | 'analyzing' | 'planning' | 'executing' | 'completed' | 'error'
-            message?: string
-            incident?: Incident
-            plan?: ResolutionPlan
-          }
-
-          if (parsed.type === 'trace' && parsed.step) {
-            appendTraceStep({
-              index: parsed.index ?? null,
-              text: parsed.step,
-              type: parsed.level ?? 'info',
-            })
-          } else if (parsed.type === 'phase' && parsed.phase && parsed.message) {
-            setPhase(parsed.phase, parsed.message)
-          } else if (parsed.type === 'result') {
-            incident = parsed.incident
-            plan = parsed.plan
-          } else if (parsed.type === 'done') {
-            if (incident && plan) {
-              setResult(incident, plan)
-              completeRun()
-            }
-          }
-        }
+      let previous = 0
+      for (const event of events) {
+        await sleep(Math.max(0, event.delayMs - previous))
+        previous = event.delayMs
+        await applyEvent(event)
       }
     },
-    [appendTraceStep, completeRun, setPhase, setResult],
+    [applyEvent],
   )
 
   const triggerARP = useCallback(
@@ -151,18 +141,14 @@ export function useARPEngine() {
       const runId = `run_${nanoid(16)}`
       try {
         startRun(scenario, runId)
-        const mode = (import.meta.env.VITE_ARP_MODE as string | undefined) ?? 'mock'
-        if (mode === 'live') {
-          await runLiveFlow(scenario, runId)
-        } else {
-          await runMockFlow(scenario, runId)
-        }
+        setSlaInitialBySeverity(scenario.defaultSeverity)
+        await runMockFlow(scenario, runId)
       } catch (error) {
         const msg = error instanceof Error ? error.message : 'Unexpected ARP error'
         setPhase('error', msg)
       }
     },
-    [runLiveFlow, runMockFlow, setPhase, startRun],
+    [runMockFlow, setPhase, setSlaInitialBySeverity, startRun],
   )
 
   return {

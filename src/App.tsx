@@ -1,20 +1,26 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
+import { useShallow } from 'zustand/react/shallow'
 import { Header } from './components/Header'
 import { IncidentTriggerPanel } from './components/IncidentTriggerPanel'
 import { StatusPanel } from './components/StatusPanel'
 import { ExecutionTrace } from './components/ExecutionTrace'
 import { IncidentCard } from './components/IncidentCard'
 import { PlanCard } from './components/PlanCard'
+import { IncidentAlertBanner } from './components/IncidentAlertBanner'
+import { LiveMetricsBar } from './components/LiveMetricsBar'
+import { AgentReasoningPanel } from './components/AgentReasoningPanel'
+import { IncidentTimeline } from './components/IncidentTimeline'
+import { ApprovalModal } from './components/ApprovalModal'
 import { INCIDENT_SCENARIOS } from './data/incidents'
 import { useARPEngine } from './hooks/useARPEngine'
+import { useMetricSimulator } from './hooks/useMetricSimulator'
 import { useARPStore } from './store/arpStore'
-import type { IncidentScenario, IncidentSeverity } from './types/arp.types'
 
 const mode = ((import.meta.env.VITE_ARP_MODE as string | undefined) ?? 'mock') as 'mock' | 'live'
 
 function App() {
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  const [booting, setBooting] = useState(true)
   const { triggerARP, resetRun, isRunning } = useARPEngine()
   const {
     currentRun,
@@ -22,20 +28,49 @@ function App() {
     runHistory,
     historyOpen,
     selectedHistoryRunId,
-    customMode,
+    liveMetrics,
+    reasoningStream,
+    timeline,
+    approvalModal,
+    alertBanner,
+    runOutcomes,
+    resolveApproval,
+    tickSla,
     setHistoryOpen,
     selectHistoryRun,
-    setCustomMode,
-  } = useARPStore((s) => s)
+    setAlertBanner,
+  } = useARPStore(
+    useShallow((s) => ({
+      currentRun: s.currentRun,
+      activeScenario: s.activeScenario,
+      runHistory: s.runHistory,
+      historyOpen: s.historyOpen,
+      selectedHistoryRunId: s.selectedHistoryRunId,
+      liveMetrics: s.liveMetrics,
+      reasoningStream: s.reasoningStream,
+      timeline: s.timeline,
+      approvalModal: s.approvalModal,
+      alertBanner: s.alertBanner,
+      runOutcomes: s.runOutcomes,
+      resolveApproval: s.resolveApproval,
+      tickSla: s.tickSla,
+      setHistoryOpen: s.setHistoryOpen,
+      selectHistoryRun: s.selectHistoryRun,
+      setAlertBanner: s.setAlertBanner,
+    })),
+  )
 
   const selectedRun = useMemo(
     () => runHistory.find((item) => item.runId === selectedHistoryRunId) ?? currentRun,
     [currentRun, runHistory, selectedHistoryRunId],
   )
 
+  useMetricSimulator(activeScenario, isRunning)
+
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
+    const t = window.setTimeout(() => setBooting(false), 1500)
+    return () => window.clearTimeout(t)
+  }, [])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -51,44 +86,47 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [isRunning, resetRun, triggerARP])
 
-  const triggerCustomIncident = (description: string, severity: IncidentSeverity) => {
-    const customScenario: IncidentScenario = {
-      id: `custom-${Date.now()}`,
-      label: 'Custom Incident',
-      icon: 'Activity',
-      description,
-      scenario: description,
-      defaultSeverity: severity,
-      expectedTrace: ['Assess Custom Input', 'Generate Mitigation Plan', 'Validate Resolution Steps'],
-    }
-    void triggerARP(customScenario)
-  }
+  useEffect(() => {
+    if (!isRunning) return
+    const i = window.setInterval(() => tickSla(), 1000)
+    return () => window.clearInterval(i)
+  }, [isRunning, tickSla])
+
+  const runPhase = currentRun?.phase === 'completed' ? 'completed' : currentRun?.phase === 'error' ? 'error' : isRunning ? 'running' : 'idle'
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-      <Header mode={mode} connected={mode === 'mock' || Boolean(import.meta.env.VITE_ARP_API_URL)} onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} theme={theme} />
-      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-4 p-4 xl:grid-cols-[1.2fr_1fr]">
+      <Header mode={mode} connected={mode === 'mock' || Boolean(import.meta.env.VITE_ARP_API_URL)} activeIncidents={isRunning ? 1 : 0} outcomes={runOutcomes} />
+      <IncidentAlertBanner message={alertBanner} onDismiss={() => setAlertBanner(null)} />
+      {booting ? (
+        <div className="mx-auto mt-8 max-w-[1500px] rounded-xl border border-[rgba(0,212,255,0.08)] bg-[#0d1421] p-10 text-center text-cyan-300">
+          Connecting to ARP network...
+        </div>
+      ) : <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-4 p-4 xl:grid-cols-[1.2fr_1fr]">
         <div className="space-y-4">
+          <LiveMetricsBar metrics={liveMetrics} />
           <StatusPanel run={currentRun} />
           <IncidentTriggerPanel
             scenarios={INCIDENT_SCENARIOS}
             activeScenarioId={activeScenario?.id ?? null}
-            disabled={isRunning}
+            runPhase={runPhase}
+            lastScenarioId={currentRun?.incident?.title ? activeScenario?.id ?? null : null}
+            lastConfidence={currentRun?.plan?.confidence ?? null}
             onTrigger={(scenario) => void triggerARP(scenario)}
-            onCustomTrigger={triggerCustomIncident}
-            customMode={customMode}
-            setCustomMode={setCustomMode}
           />
         </div>
-        <div className="hidden xl:block">
-          <ExecutionTrace trace={currentRun?.trace ?? []} running={isRunning} />
-        </div>
-        <details className="rounded-xl border border-white/10 bg-[#0d1421] p-3 xl:hidden" open>
-          <summary className="cursor-pointer text-sm text-slate-200">Execution Trace</summary>
-          <div className="mt-3">
+        <div className="space-y-4">
+          <div className="hidden xl:block">
             <ExecutionTrace trace={currentRun?.trace ?? []} running={isRunning} />
           </div>
-        </details>
+          <details className="rounded-xl border border-[rgba(0,212,255,0.08)] bg-[#0d1421] p-3 xl:hidden" open>
+            <summary className="cursor-pointer text-sm text-slate-200">Execution Trace</summary>
+            <div className="mt-3">
+              <ExecutionTrace trace={currentRun?.trace ?? []} running={isRunning} />
+            </div>
+          </details>
+          <AgentReasoningPanel lines={reasoningStream} />
+        </div>
 
         <AnimatePresence>
           {selectedRun?.incident && selectedRun.plan && (
@@ -98,7 +136,11 @@ function App() {
             </>
           )}
         </AnimatePresence>
-      </main>
+        <div className="xl:col-span-2">
+          <IncidentTimeline entries={timeline} />
+        </div>
+      </main>}
+      <ApprovalModal request={approvalModal} onApprove={() => resolveApproval('approved')} onReject={() => resolveApproval('rejected')} />
       <button type="button" onClick={() => setHistoryOpen(!historyOpen)} className="fixed right-4 top-20 rounded-md border border-white/10 bg-[#0d1421] px-3 py-1 text-xs">
         History
       </button>

@@ -7,12 +7,6 @@
   --fg: #e5edf7;
 }
 
-:root[data-theme='light'] {
-  --bg: #f2f7fc;
-  --surface: #ffffff;
-  --fg: #0f172a;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -24,6 +18,10 @@ body {
   color: var(--fg);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  background-image:
+    linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
 .font-heading {
@@ -32,4 +30,27 @@ body {
 
 .font-mono {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+::selection {
+  background: rgba(0, 212, 255, 0.25);
+}
+
+*:focus-visible {
+  outline: 2px solid #00d4ff;
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 212, 255, 0.45) #0b1220;
+}
+
+*::-webkit-scrollbar {
+  width: 2px;
+  height: 2px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(0, 212, 255, 0.45);
 }

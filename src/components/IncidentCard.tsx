@@ -1,9 +1,33 @@
 import { motion } from 'framer-motion'
 import { SignalBadge } from './SignalBadge'
 import { SeverityChip } from './SeverityChip'
+import { useARPStore } from '../store/arpStore'
 import type { Incident } from '../types/arp.types'
 
 export function IncidentCard({ incident }: { incident: Incident }) {
+  const liveMetrics = useARPStore((s) => s.liveMetrics)
+  const enrichedSignals = incident.signals.map((signal) => {
+    const lower = signal.label.toLowerCase()
+    const metric =
+      lower.includes('latency')
+        ? liveMetrics.find((m) => m.key === 'latency')
+        : lower.includes('packet')
+          ? liveMetrics.find((m) => m.key === 'packetLoss')
+          : lower.includes('cpu') || lower.includes('load')
+            ? liveMetrics.find((m) => m.key === 'cpu')
+            : lower.includes('error')
+              ? liveMetrics.find((m) => m.key === 'errorRate')
+              : undefined
+    return metric
+      ? {
+          ...signal,
+          value: String(metric.value),
+          status: metric.status,
+          history: metric.history,
+        }
+      : signal
+  })
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 32 }}
@@ -23,7 +47,7 @@ export function IncidentCard({ incident }: { incident: Incident }) {
         <p>Environment: {incident.environment}</p>
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {incident.signals.map((signal) => (
+        {enrichedSignals.map((signal) => (
           <SignalBadge key={signal.label} signal={signal} />
         ))}
       </div>

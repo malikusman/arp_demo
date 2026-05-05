@@ -3,9 +3,11 @@ import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
 import { ConfidenceMeter } from './ConfidenceMeter'
 import { ActionItem } from './ActionItem'
+import { useARPStore } from '../store/arpStore'
 import type { Incident, ResolutionPlan } from '../types/arp.types'
 
 export function PlanCard({ plan, incident }: { plan: ResolutionPlan; incident: Incident }) {
+  const actionExecution = useARPStore((s) => s.actionExecution)
   const exportPDF = async () => {
     const source = document.getElementById('plan-export-root')
     if (!source) return
@@ -43,7 +45,7 @@ export function PlanCard({ plan, incident }: { plan: ResolutionPlan; incident: I
       </div>
       <div className="space-y-3">
         {plan.actions.map((action, index) => (
-          <ActionItem key={action.id} action={action} index={index} />
+          <ActionItem key={action.id} action={action} index={index} execution={actionExecution[action.id]} />
         ))}
       </div>
     </motion.section>
