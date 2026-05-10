@@ -2,9 +2,23 @@
 @import "tailwindcss";
 
 :root {
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --panel: #ffffff;
+  --panel-muted: #f1f5f9;
+  --fg: #0f172a;
+  --fg-muted: #475569;
+  --border: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme='dark'] {
   --bg: #080c14;
   --surface: #0d1421;
+  --panel: #0d1421;
+  --panel-muted: #0a111b;
   --fg: #e5edf7;
+  --fg-muted: #94a3b8;
+  --border: rgba(0, 212, 255, 0.12);
 }
 
 * {
@@ -19,8 +33,8 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   background-image:
-    linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(0, 212, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 255, 0.02) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 

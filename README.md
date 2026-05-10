@@ -1,65 +1,103 @@
 # Autonomous Resolution Planner (ARP)
 
-React + TypeScript + Vite implementation of the ARP mission-control incident response UI.
+Production-style incident response dashboard built with React, TypeScript, Vite, Zustand, and Framer Motion.
 
-## Local Development
+## Prerequisites
+
+- Node.js 20+ (recommended: latest LTS)
+- npm 10+
+- Docker Desktop (for Compose workflow)
+
+## 1-Minute Setup (Local)
 
 ```bash
+git clone <your-repo-url>
+cd arp
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-## Docker Compose (One Command)
+Open: [http://localhost:5180](http://localhost:5180)
 
-Create `.env` first (or copy from `.env.example`):
+## 1-Minute Setup (Docker Compose)
 
 ```bash
+git clone <your-repo-url>
+cd arp
 cp .env.example .env
+docker compose up --build
 ```
 
-### Development profile (hot reload)
+Open: [http://localhost:5180](http://localhost:5180)
+
+Stop:
 
 ```bash
-docker compose --profile dev up --build arp-dev
-```
-
-App URL: [http://localhost:5173](http://localhost:5173)
-
-Equivalent npm scripts:
-
-```bash
-npm run docker:dev:up
-npm run docker:dev:down
-```
-
-### Production profile (optimized build + Nginx)
-
-```bash
-docker compose --profile prod up --build arp-prod
-```
-
-App URL: [http://localhost:8080](http://localhost:8080)
-
-Equivalent npm scripts:
-
-```bash
-npm run docker:prod:up
-npm run docker:prod:down
+docker compose down
 ```
 
 ## Environment Variables
 
 Defined in `.env.example`:
 
-- `VITE_ARP_MODE` (`mock` or `live`)
-- `VITE_ARP_API_URL` (required for live mode backend integration)
-- `VITE_APP_VERSION` (display/version metadata)
+- `VITE_ARP_MODE` - `mock` or `live`
+- `VITE_ARP_API_URL` - backend URL for live mode
+- `VITE_APP_VERSION` - app version label
 
-## Useful Commands
+## Run Modes
+
+### Development (default)
+
+Starts Vite with hot reload:
+
+```bash
+docker compose up --build
+```
+
+### Production (Nginx static serving)
+
+```bash
+docker compose --profile prod up --build arp-prod
+```
+
+Open: [http://localhost:8080](http://localhost:8080)
+
+## NPM Scripts
+
+```bash
+npm run dev
+npm run build
+npm run typecheck
+npm run lint
+npm run preview
+npm run docker:dev:up
+npm run docker:dev:down
+npm run docker:prod:up
+npm run docker:prod:down
+npm run docker:logs
+```
+
+## Theme
+
+- Default: `light`
+- Toggle between light/dark from the header button
+
+## Troubleshooting
+
+- `docker compose up` says no services selected:
+  - Ensure you are on latest code where `arp-dev` is default (no `dev` profile required).
+- Port conflict on `5180`:
+  - Stop existing process using that port, or change port mappings in `docker-compose.yml`.
+- App not using env changes:
+  - Restart dev server or re-run Compose after editing `.env`.
+
+## Validation
+
+Run before opening a PR:
 
 ```bash
 npm run typecheck
 npm run lint
 npm run build
-npm run docker:logs
 ```

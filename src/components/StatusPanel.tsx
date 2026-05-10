@@ -26,11 +26,11 @@ export function StatusPanel({ run }: { run: ARPRun | null }) {
   const minutes = Math.floor(slaMsRemaining / 60000)
   const seconds = Math.floor((slaMsRemaining % 60000) / 1000)
   return (
-    <motion.section layout className={`relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-r ${tone[phase]} bg-[#0d1421] p-5`}>
-      <h2 className="text-sm uppercase tracking-wide text-slate-300">Status Panel</h2>
-      <p className="mt-2 text-2xl font-semibold text-white">{run?.statusMessage ?? 'Awaiting incident trigger'}</p>
-      <p className="mt-1 font-mono text-xs text-slate-400">{run ? run.runId : 'run_not_started'}</p>
-      <p className="mt-3 text-sm text-slate-300">Duration: {elapsed}</p>
+    <motion.section layout className={`relative overflow-hidden rounded-xl border border-[var(--border)] bg-gradient-to-r ${tone[phase]} bg-[var(--panel)] p-5`}>
+      <h2 className="text-sm uppercase tracking-wide text-[var(--fg-muted)]">Status Panel</h2>
+      <p className="mt-2 text-2xl font-semibold text-[var(--fg)]">{run?.statusMessage ?? 'Awaiting incident trigger'}</p>
+      <p className="mt-1 font-mono text-xs text-[var(--fg-muted)]">{run ? run.runId : 'run_not_started'}</p>
+      <p className="mt-3 text-sm text-[var(--fg-muted)]">Duration: {elapsed}</p>
       <p className={`mt-1 font-mono text-sm ${slaColor}`}>
         {phase === 'completed' ? `SLA maintained — resolved with ${minutes}:${String(seconds).padStart(2, '0')} remaining` : `SLA breach in ${minutes}:${String(seconds).padStart(2, '0')}`}
       </p>

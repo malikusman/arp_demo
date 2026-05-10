@@ -33,16 +33,16 @@ export function IncidentCard({ incident }: { incident: Incident }) {
       initial={{ opacity: 0, y: 32 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-      className="rounded-xl border border-white/10 bg-[#0d1421] p-5"
+      className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold text-white">{incident.title}</h3>
-          <p className="text-sm text-slate-300">{incident.summary}</p>
+          <h3 className="text-lg font-semibold text-[var(--fg)]">{incident.title}</h3>
+          <p className="text-sm text-[var(--fg-muted)]">{incident.summary}</p>
         </div>
         <SeverityChip severity={incident.severity} />
       </div>
-      <div className="mb-4 grid grid-cols-2 gap-3 text-sm text-slate-300">
+      <div className="mb-4 grid grid-cols-2 gap-3 text-sm text-[var(--fg-muted)]">
         <p>Service: {incident.service}</p>
         <p>Environment: {incident.environment}</p>
       </div>

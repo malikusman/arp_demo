@@ -23,8 +23,8 @@ export function IncidentTriggerPanel({
   onTrigger,
 }: IncidentTriggerPanelProps) {
   return (
-    <section className="rounded-xl border border-white/10 bg-[#0d1421] p-4">
-      <h2 className="mb-3 text-sm uppercase tracking-wide text-slate-300">Incident Trigger Panel</h2>
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-4">
+      <h2 className="mb-3 text-sm uppercase tracking-wide text-[var(--fg-muted)]">Incident Trigger Panel</h2>
       <motion.div initial="hidden" animate="visible" variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.07 } } }} className="space-y-2">
         {scenarios.map((scenario) => {
           const Icon = iconMap[scenario.icon as keyof typeof iconMap] ?? Activity
@@ -45,12 +45,12 @@ export function IncidentTriggerPanel({
                     ? 'border-emerald-400/60 bg-emerald-500/10'
                     : isActive
                       ? 'border-cyan-400 bg-cyan-500/10'
-                      : 'border-white/10 hover:border-cyan-300/60'
+                      : 'border-[var(--border)] bg-[var(--panel-muted)] hover:border-cyan-300/60'
               }`}
               aria-label={`Trigger ${scenario.label}`}
             >
               <div className="mb-1 flex items-center justify-between">
-                <p className={`inline-flex items-center gap-2 ${isActive ? 'text-cyan-200' : 'text-white'}`}>
+                <p className={`inline-flex items-center gap-2 ${isActive ? 'text-cyan-200' : 'text-[var(--fg)]'}`}>
                   <Icon className="h-4 w-4 text-cyan-300" />
                   {scenario.label}
                 </p>
@@ -64,7 +64,7 @@ export function IncidentTriggerPanel({
                   <SeverityChip severity={scenario.defaultSeverity} />
                 )}
               </div>
-              <p className="text-sm text-slate-300">{scenario.description}</p>
+              <p className="text-sm text-[var(--fg-muted)]">{scenario.description}</p>
               {isActive && <p className="mt-1 text-xs text-cyan-300">AI analyzing...</p>}
               {isCompleted && <p className="mt-1 text-xs text-emerald-300">Resolved · Confidence {lastConfidence ?? 0}%</p>}
               {isError && <p className="mt-1 text-xs text-red-300">Agent error — retry</p>}

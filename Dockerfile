@@ -7,8 +7,8 @@ RUN npm ci
 
 FROM deps AS dev
 COPY . .
-EXPOSE 5173
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
+EXPOSE 5180
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5180"]
 
 FROM deps AS build
 COPY . .

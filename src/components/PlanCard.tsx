@@ -25,11 +25,11 @@ export function PlanCard({ plan, incident }: { plan: ResolutionPlan; incident: I
       initial={{ opacity: 0, y: 32 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.15, ease: 'easeOut' }}
-      className="rounded-xl border border-white/10 bg-[#0d1421] p-5"
+      className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-5"
       id="plan-export-root"
     >
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-white">Resolution Plan</h3>
+        <h3 className="text-lg font-semibold text-[var(--fg)]">Resolution Plan</h3>
         <button
           type="button"
           onClick={exportPDF}
@@ -41,7 +41,7 @@ export function PlanCard({ plan, incident }: { plan: ResolutionPlan; incident: I
       </div>
       <div className="mb-4 flex flex-col items-center gap-3 md:flex-row md:gap-6">
         <ConfidenceMeter value={plan.confidence} />
-        <p className="text-sm text-slate-300">{plan.summary}</p>
+        <p className="text-sm text-[var(--fg-muted)]">{plan.summary}</p>
       </div>
       <div className="space-y-3">
         {plan.actions.map((action, index) => (

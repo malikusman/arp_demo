@@ -21,6 +21,7 @@ const mode = ((import.meta.env.VITE_ARP_MODE as string | undefined) ?? 'mock') a
 
 function App() {
   const [booting, setBooting] = useState(true)
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const { triggerARP, resetRun, isRunning } = useARPEngine()
   const {
     currentRun,
@@ -73,6 +74,10 @@ function App() {
   }, [])
 
   useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key >= '1' && event.key <= '5' && !isRunning) {
         const idx = Number(event.key) - 1
@@ -96,10 +101,17 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-      <Header mode={mode} connected={mode === 'mock' || Boolean(import.meta.env.VITE_ARP_API_URL)} activeIncidents={isRunning ? 1 : 0} outcomes={runOutcomes} />
+      <Header
+        mode={mode}
+        connected={mode === 'mock' || Boolean(import.meta.env.VITE_ARP_API_URL)}
+        activeIncidents={isRunning ? 1 : 0}
+        outcomes={runOutcomes}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+      />
       <IncidentAlertBanner message={alertBanner} onDismiss={() => setAlertBanner(null)} />
       {booting ? (
-        <div className="mx-auto mt-8 max-w-[1500px] rounded-xl border border-[rgba(0,212,255,0.08)] bg-[#0d1421] p-10 text-center text-cyan-300">
+        <div className="mx-auto mt-8 max-w-[1500px] rounded-xl border border-[var(--border)] bg-[var(--panel)] p-10 text-center text-cyan-500">
           Connecting to ARP network...
         </div>
       ) : <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-4 p-4 xl:grid-cols-[1.2fr_1fr]">
@@ -119,8 +131,8 @@ function App() {
           <div className="hidden xl:block">
             <ExecutionTrace trace={currentRun?.trace ?? []} running={isRunning} />
           </div>
-          <details className="rounded-xl border border-[rgba(0,212,255,0.08)] bg-[#0d1421] p-3 xl:hidden" open>
-            <summary className="cursor-pointer text-sm text-slate-200">Execution Trace</summary>
+          <details className="rounded-xl border border-[var(--border)] bg-[var(--panel)] p-3 xl:hidden" open>
+            <summary className="cursor-pointer text-sm text-[var(--fg)]">Execution Trace</summary>
             <div className="mt-3">
               <ExecutionTrace trace={currentRun?.trace ?? []} running={isRunning} />
             </div>
@@ -141,17 +153,17 @@ function App() {
         </div>
       </main>}
       <ApprovalModal request={approvalModal} onApprove={() => resolveApproval('approved')} onReject={() => resolveApproval('rejected')} />
-      <button type="button" onClick={() => setHistoryOpen(!historyOpen)} className="fixed right-4 top-20 rounded-md border border-white/10 bg-[#0d1421] px-3 py-1 text-xs">
+      <button type="button" onClick={() => setHistoryOpen(!historyOpen)} className="fixed right-4 top-20 rounded-md border border-[var(--border)] bg-[var(--panel)] px-3 py-1 text-xs text-[var(--fg)]">
         History
       </button>
-      <aside className={`fixed right-0 top-0 h-full w-80 border-l border-white/10 bg-[#0b121d] p-4 transition-transform ${historyOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-        <h3 className="mb-3 text-sm uppercase tracking-wide text-slate-300">Run History</h3>
+      <aside className={`fixed right-0 top-0 h-full w-80 border-l border-[var(--border)] bg-[var(--panel)] p-4 transition-transform ${historyOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <h3 className="mb-3 text-sm uppercase tracking-wide text-[var(--fg-muted)]">Run History</h3>
         <div className="space-y-2">
           {runHistory.map((run) => (
-            <button key={run.runId} type="button" onClick={() => selectHistoryRun(run.runId)} className="w-full rounded-md border border-white/10 p-2 text-left text-xs hover:border-white/30">
-              <p className="text-white">{run.incident?.title ?? 'Unknown Incident'}</p>
-              <p className="text-slate-400">{run.runId}</p>
-              <p className="text-slate-400">{run.plan?.confidence ?? 0}% confidence</p>
+            <button key={run.runId} type="button" onClick={() => selectHistoryRun(run.runId)} className="w-full rounded-md border border-[var(--border)] bg-[var(--panel-muted)] p-2 text-left text-xs hover:border-cyan-400/40">
+              <p className="text-[var(--fg)]">{run.incident?.title ?? 'Unknown Incident'}</p>
+              <p className="text-[var(--fg-muted)]">{run.runId}</p>
+              <p className="text-[var(--fg-muted)]">{run.plan?.confidence ?? 0}% confidence</p>
             </button>
           ))}
         </div>

@@ -4,13 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5180",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "preview": "vite preview",
-    "docker:dev:up": "docker compose --profile dev up --build arp-dev",
-    "docker:dev:down": "docker compose --profile dev down",
+    "docker:dev:up": "docker compose up --build arp-dev",
+    "docker:dev:down": "docker compose down",
     "docker:prod:up": "docker compose --profile prod up --build arp-prod",
     "docker:prod:down": "docker compose --profile prod down",
     "docker:logs": "docker compose logs -f"

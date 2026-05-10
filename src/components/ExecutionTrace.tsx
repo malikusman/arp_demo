@@ -28,13 +28,13 @@ export function ExecutionTrace({ trace, running }: { trace: TraceStep[]; running
   const steps = useMemo(() => trace.slice(-100), [trace])
 
   return (
-    <section className="rounded-xl border border-white/10 bg-[#060a10] p-4 font-mono text-slate-200">
-      <header className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
-        <p className="text-xs uppercase tracking-wide text-slate-400">Execution Trace</p>
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--panel-muted)] p-4 font-mono text-[var(--fg)]">
+      <header className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <p className="text-xs uppercase tracking-wide text-[var(--fg-muted)]">Execution Trace</p>
         {running && <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />}
       </header>
       <div ref={containerRef} className="max-h-[340px] overflow-auto">
-        {steps.length === 0 ? <p className="text-sm text-slate-500">waiting...</p> : <ol className="space-y-2">{steps.map((step) => <TypingStep key={step.id} step={step} />)}</ol>}
+        {steps.length === 0 ? <p className="text-sm text-[var(--fg-muted)]">waiting...</p> : <ol className="space-y-2">{steps.map((step) => <TypingStep key={step.id} step={step} />)}</ol>}
       </div>
     </section>
   )
